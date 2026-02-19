@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Datos del Evento - Sistema Sísmico</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="static/styles.css">
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark navbar-seismic mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">
+                <i class="bi bi-broadcast-pin"></i>
+                Sistema de Monitoreo Sísmico
+            </a>
+                <div class="user-info">
+                <div class="user-avatar">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+                <button type="button" class="btn btn-outline-light btn-sm ms-3" onclick="logout()">
+                    <i class="bi bi-box-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Loading overlay (toggleando d-none) -->
+    <div id="loadingOverlay" class="loading-overlay d-none">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <div class="container mb-5">
+        <!-- Datos principales -->
+        <div class="card card-seismic mb-4">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="bi bi-info-circle me-2"></i>
+                    Información del Evento Sísmico
+                </h4>
+            </div>
+            <nav class="px-3 py-2">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="index.html">Inicio</a></li>
+                    <li class="breadcrumb-item"><a href="registrar.html">Revisión Manual</a></li>
+                    <li class="breadcrumb-item active">Detalle del Evento</li>
+                </ol>
+            </nav>
+            <!-- microcopy sobre formato de fecha removida -->
+            <div class="px-3 pb-2">
+                <!-- (Badge eliminado) Se mantiene el contexto visual sin el indicador junto al título -->
+            </div>
+            <div class="card-body p-4">
+                <div id="datosPrincipales"></div>
+            </div>
+        </div>
+
+        <!-- Series temporales -->
+        <div class="card card-seismic mb-4">
+            <div class="card-header gradient-header">
+                <h4 class="mb-0">
+                    <i class="bi bi-graph-up me-2"></i>
+                    Series Temporales
+                </h4>
+            </div>
+            <div class="card-body p-4">
+                <div id="seriesTemporales"></div>
+            </div>
+        </div>
+
+        <!-- Modificación de datos -->
+        <div class="card card-seismic mb-4">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="bi bi-pencil-square me-2"></i>
+                    Modificar Datos del Evento
+                </h4>
+            </div>
+            <div class="card-body p-4">
+                <form id="formModificarDatos">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="inputMagnitud" class="form-label">
+                                <i class="bi bi-speedometer me-2"></i>
+                                Magnitud Richter
+                            </label>
+                            <input type="number" step="0.01" class="form-control" 
+                                   id="inputMagnitud" name="inputMagnitud" 
+                                   placeholder="Ej: 5.2" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="inputAlcance" class="form-label">
+                                <i class="bi bi-geo-alt me-2"></i>
+                                Alcance del Sismo
+                            </label>
+                            <select class="form-select" id="inputAlcance" name="inputAlcance" required>
+                                <option value="">Seleccione...</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="inputOrigen" class="form-label">
+                                <i class="bi bi-lightning me-2"></i>
+                                Origen de Generación
+                            </label>
+                            <select class="form-select" id="inputOrigen" name="inputOrigen" required>
+                                <option value="">Seleccione...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <button type="submit" id="btnModificar" class="btn btn-warning">
+                            <i class="bi bi-save me-2"></i>
+                            Guardar Cambios
+                        </button>
+                    </div>
+                </form>
+                <div id="mensajeModificacion" class="alert d-none mt-3"></div>
+            </div>
+        </div>
+
+    <!-- Opciones y acciones -->
+        <div class="card card-seismic">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="bi bi-sliders me-2"></i>
+                    Acciones sobre el Evento
+                </h4>
+            </div>
+            <div class="card-body p-4">
+                <div id="opcionMapa" class="mb-4"></div>
+                
+                <div class="row g-2">
+                    <div class="col-12 mb-2">
+                        <label class="form-label d-block">
+                            <i class="bi bi-toggles me-2"></i>
+                            Acciones rápidas
+                        </label>
+                        <div class="d-flex gap-2">
+                            <!-- Confirmar: acción positiva (verde) -->
+                            <button type="button" id="btnConfirmar" class="btn btn-success btn-action btn-lg" title="Confirmar evento">
+                                <i class="bi bi-check-circle me-2"></i>
+                                Confirmar
+                            </button>
+
+                            <!-- Derivar a experto: acción de atención (amarillo/advertencia) -->
+                            <button type="button" id="btnDerivar" class="btn btn-warning btn-action btn-lg" title="Derivar a experto">
+                                <i class="bi bi-person-badge me-2"></i>
+                                Derivar a experto
+                            </button>
+
+                            <!-- Rechazar: acción negativa (rojo) -->
+                            <button type="button" id="btnRechazar" class="btn btn-danger btn-action btn-lg" title="Rechazar evento">
+                                <i class="bi bi-x-circle me-2"></i>
+                                Rechazar
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Inline action message removed: feedback is shown in the result modal -->
+                </div>
+                
+                <div class="mt-3">
+                    <a href="registrar.html" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-2"></i>
+                        Volver a la lista
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal clásico de confirmación (bloqueante) -->
+    <div class="modal fade" id="confirmActionModal" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="confirmActionModalLabel">Confirmar acción</h5>
+                        <!-- Removed close button to avoid showing the small gray indicator next to the title -->
+                    </div>
+                    <div class="modal-body">
+                        <p id="confirmModalText">¿Confirma la acción sobre el evento?</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" id="confirmActionBtn" class="btn btn-primary">Confirmar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Resultado visible en modal (mensaje prominente luego de confirmar/rechazar) -->
+    <div class="modal fade" id="resultModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" id="resultModalContent">
+                <div class="modal-header" id="resultModalHeader">
+                    <h5 class="modal-title d-flex align-items-center" id="resultModalLabel">
+                        <i id="resultModalIcon" class="bi fs-3 me-2"></i>
+                        <span id="resultModalTitle">Resultado</span>
+                    </h5>
+                </div>
+                <div class="modal-body text-center py-4">
+                    <p id="resultModalText" class="fs-5 mb-0"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer py-3">
+        <div class="container text-center">
+            <span>© 2025 Sistema de Monitoreo Sísmico - UTN FRC</span>
+        </div>
+    </footer>
+
+    <!-- Modal para mostrar el mapa / foto -->
+    <div class="modal fade" id="mapModal" tabindex="-1" aria-labelledby="mapModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="mapModalLabel">Mapa / Foto</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body text-center p-3">
+                    <img id="mapModalImg" src="" alt="Mapa" style="max-width:100%; height:auto; border-radius:8px;" />
+                    <div id="mapModalCaption" class="small text-muted mt-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="static/scriptDatosEvento.js"></script>
+    <script src="static/auth.js"></script>
+</body>
+</html>

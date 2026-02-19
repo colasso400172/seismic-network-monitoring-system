@@ -1,0 +1,8 @@
+from ..Estado import Estado
+
+
+class ConfirmadoPorPersonal(Estado):
+    """Estado ConfirmadoPorPersonal: evento confirmado manualmente por personal."""
+
+    def __init__(self, ambito=None):
+        super().__init__("ConfirmadoPorPersonal", ambito)
